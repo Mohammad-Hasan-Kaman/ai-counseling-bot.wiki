@@ -335,7 +335,8 @@ This tool touches mental-health screening. Never:
 * add a feature that sends client data to a third party without an explicit decision of the
   clinic — the current design keeps every byte on the machine that runs the bot.
 
-By contributing you agree that your work is released under the [MIT License](LICENSE).
+By contributing you agree that your work is released under the
+[MIT License](https://github.com/Mohammad-Hasan-Kaman/ai-counseling-bot/blob/main/LICENSE).
 
 ---
 
