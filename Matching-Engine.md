@@ -458,7 +458,7 @@ engine = SpiralMatchEngine(profiles_path=Path("consultants_profile_full.json"))
 
 > If `consultants_profile_full.json` is missing, `engine.profiles` is an **empty list** — no
 > exception is raised, and `match()` returns `[]`. See
-> [Troubleshooting](Troubleshooting#consultants_profile_full.json-is-missing-or-empty).
+> [Troubleshooting](Troubleshooting#roster-and-data-problems).
 
 ---
 

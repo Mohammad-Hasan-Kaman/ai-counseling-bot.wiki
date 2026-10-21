@@ -95,7 +95,7 @@ ADMIN_PANEL_PASSWORD=change_me
 | `MAPPING_JSON` | `BASE_DIR / "mapping.json"` | Counselor name → profile-page URL map, used by the crawler and by the booking links. Committed to the repo. |
 | `APPOINTMENTS_DB` | `BASE_DIR / "appointments.db"` | Crawler output: slots and status per counselor. |
 | `USER_RECORDS_DB` | `BASE_DIR / "user_records.db"` | Users, requests, recommendations, consultant roster copy, upload history. |
-| `CRAWLER_LOCK` | `BASE_DIR / "crawler.lock"` | Declared and git-ignored, but **not referenced by the crawler** — see [Troubleshooting](Troubleshooting#crawlerlock-is-left-behind-after-a-crash). |
+| `CRAWLER_LOCK` | `BASE_DIR / "crawler.lock"` | Declared and git-ignored, but **not referenced by the crawler** — see [Troubleshooting](Troubleshooting#crawler-problems). |
 | `CRAWLER_INTERVAL_HOURS` | `2` | How often the APScheduler runs the crawl. |
 | `CRAWLER_DELAY_SECONDS` | `1` | Pause between profile requests, to be polite to the site. |
 | `CRAWLER_HEADERS` | a desktop Chrome `User-Agent` | Sent with every crawl request. |

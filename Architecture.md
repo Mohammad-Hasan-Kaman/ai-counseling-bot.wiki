@@ -130,10 +130,10 @@ Notes worth knowing:
   inside `internal_ai_engine.py`** as `LEARNING_DB` — it is the one database path that is not in
   `config.py`.
 * All three databases are plain SQLite files, gitignored via `*.db`, and are meant to be backed up
-  as files (see [Setup and Deployment](Setup-and-Deployment#production-checklist)).
+  as files (see [Setup and Deployment](Setup-and-Deployment#5-production-checklist)).
 * `config.py` also declares `CRAWLER_LOCK = BASE_DIR / "crawler.lock"`. The path is reserved and
   `.gitignore` excludes it, but the shipped `crawler.py` does not create or read a lock file —
-  see [Troubleshooting](Troubleshooting#crawler.lock-is-left-behind-after-a-crash).
+  see [Troubleshooting](Troubleshooting#crawler-problems).
 
 ---
 
