@@ -66,7 +66,7 @@ Three practical consequences:
 `/admin <password>` replies with the panel menu:
 
 ```
-👑 پنل مدیریت مرکز مشاوره خانواده نیک‌روان
+👑 پنل مدیریت مرکز مشاوره خانواده
 مشاوران فعال: 24
 
 📣 ارسال پیام همگانی (برادکست):
@@ -409,7 +409,7 @@ If the table is empty, the bot says so and points at `/feedback`.
 | **Restarting the bot** | Clears all admin sessions — everyone must `/admin <password>` again. |
 | **Two admins at once** | Sessions are per user id, so several admins can be logged in simultaneously. The upload report is broadcast to the *other* admins, so everyone sees who changed the roster. |
 | **Big exports** | The workbook is generated in a worker thread, so the bot keeps answering while it is built. |
-| **Crawl overlap** | The scheduled crawl and a manual `/crawl` share one thread pool with 2 workers. The crawler itself has no lock file (see [Troubleshooting](Troubleshooting#crawler-problems)), so avoid launching a manual crawl right on top of a scheduled one. |
+| **Crawl overlap** | The crawler takes a lock file (`crawler.lock`) before it runs, so a manual `/crawl` cannot overlap the scheduled or startup crawl; a lock older than an hour is treated as abandoned. |
 | **Data sensitivity** | The export contains names, phone numbers, topics, and GHQ scores. Send it only over a private chat, and delete local copies. |
 
 ---

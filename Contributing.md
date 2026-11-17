@@ -122,16 +122,17 @@ teamlinks.html  ──(build_clean_mapping.py)──▶  mapping.json  ──▶
   elements, taking the link from `.image a` and the name from `.name h4`, and writes
   `mapping.json` — the name → profile-URL map.
 
-`mapping.json` is **committed** to the repository, and `main.py::_profile_url()` uses it to build
-the "مشاهده نوبت‌ها و رزرو در سایت" link in the recommendation card. If the clinic's website
-changes its URL scheme, this file must be regenerated and committed.
+`mapping.json` is **generated** — by the crawler on every run, or by this offline
+flow — and git-ignored; the repository ships `mapping.example.json` showing the format.
+`main.py::_profile_url()` uses it to build the "مشاهده نوبت‌ها و رزرو در سایت" link in
+the recommendation card. If the clinic's website changes its URL scheme, this file
+must be regenerated.
 
-> **`load_clean.py` does not run as it stands.** The script references `DB_PATH` (lines 7, 8, 11)
-> without defining it and calls `sqlite3.connect()` without importing `sqlite3`; it also reads
-> `data/همکاران نیک روان.xlsx`, a path that is not in the repository. It is a leftover from an
-> earlier data model. If you want to revive it, do it as a self-contained change: define the
-> path, import the module, and give it a documented output. The **live** database the bot uses is
-> `user_records.db`, maintained by `user_db.py` — not by this script.
+> **`load_clean.py` is a staging loader, not part of the live path.** It rebuilds a
+> standalone staging database (`consultants_staging.db`, dropped and recreated on every
+> run) from the center's raw Excel export (sheet `Results`), reading the path from
+> `CONSULTANT_EXCEL_PATH` (default `data/consultants.xlsx`). The **live** database the
+> bot uses is `user_records.db`, maintained by `user_db.py` — not by this script.
 
 ---
 
@@ -200,10 +201,10 @@ ranges**):
 
 ```python
 SUBSCALES = {
-    "somatic":    [0, 1, 2, 3, 4, 5, 6],
-    "anxiety":    [7, 8, 9, 10, 11, 12, 13],
-    "social":     [14, 15, 16, 17, 18, 19, 20],
-    "depression": [21, 22, 23, 24, 25, 26, 27],
+    "somatic":    list(range(0, 7)),
+    "anxiety":    list(range(7, 14)),
+    "social":     list(range(14, 21)),
+    "depression": list(range(21, 28)),
 }
 ```
 

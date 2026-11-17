@@ -179,7 +179,7 @@ It is stored in `user_data_cache[uid]["ghq_scores"]`, passed to the engine as
 | Condition | Message shown to the user |
 |---|---|
 | `total ≥ 43` **or** `depression ≥ 15` | ⚠️ *"وضعیت سلامت روان شما نیازمند توجه تخصصی است. پیشنهاد می‌کنیم در اسرع وقت نوبت مشاوره خود را ثبت فرمایید."* |
-| `total ≥ 22` (and not the above) | ⚡ *"سلامت روان شما در برخی حوزه‌ها در معرض آسیب است. مشاوره می‌تواند کمک کننده باشد."* |
+| `total ≥ 24` (and not the above) | ⚡ *"سلامت روان شما در برخی حوزه‌ها در معرض آسیب است. مشاوره می‌تواند کمک کننده باشد."* |
 | otherwise | ✅ *"وضعیت سلامت عمومی شما مطلوب است."* |
 
 The message also lists each subscale with its own band, e.g.:
@@ -195,9 +195,10 @@ The message also lists each subscale with its own band, e.g.:
 ⚡ سلامت روان شما در برخی حوزه‌ها در معرض آسیب است. مشاوره می‌تواند کمک کننده باشد.
 ```
 
-### Admin view — a different banding
+### Admin view — the same thresholds, one extra label
 
-The Excel export uses a **separate, stricter** banding in `admin_tools._ghq_status()`:
+The Excel export bands the total in `admin_tools._ghq_status()` with the **same**
+thresholds as the user-facing message:
 
 | Total | Column value |
 |---|---|
@@ -206,10 +207,9 @@ The Excel export uses a **separate, stricter** banding in `admin_tools._ghq_stat
 | `≥ 24` | `متوسط` |
 | `< 24` | `طبیعی` |
 
-Note the difference from the user-facing threshold: the admin view has **no** "متوسط" band between
-0 and 23 — anything under 24 is simply `طبیعی` — and it adds an explicit "did not take it" label.
-Both bandings are intentional and serve different audiences; if you change one, change the
-documentation of both.
+The only difference is the explicit "did not take it" label for a skipped screen. The
+two bandings are kept in sync deliberately: if you change a threshold, change it in
+both places (see the note at the end of this page).
 
 ---
 

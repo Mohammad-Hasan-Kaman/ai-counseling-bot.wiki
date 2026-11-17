@@ -70,7 +70,7 @@ graph TD
     ENG -->|"read / write weights"| LDB[("ai_knowledge.db<br/>concept_feedback")]
     ADM["Admin"] -->|"/admin /stats /export /upload /broadcast /feedback"| BOT
     SCH["APScheduler<br/>every 2 hours"] --> CRAWL["crawler.py"]
-    CRAWL -->|"scrape team page"| WEB["nikravan.org/team/"]
+    CRAWL -->|"scrape team page"| WEB["the center's team page<br/>(CENTER_TEAM_URL)"]
     CRAWL -->|"free slots"| ADB
     CRAWL -->|"name → URL"| MAP[("mapping.json")]
     MAP -->|"profile link"| BOT
@@ -131,9 +131,9 @@ Notes worth knowing:
   `config.py`.
 * All three databases are plain SQLite files, gitignored via `*.db`, and are meant to be backed up
   as files (see [Setup and Deployment](Setup-and-Deployment#5-production-checklist)).
-* `config.py` also declares `CRAWLER_LOCK = BASE_DIR / "crawler.lock"`. The path is reserved and
-  `.gitignore` excludes it, but the shipped `crawler.py` does not create or read a lock file —
-  see [Troubleshooting](Troubleshooting#crawler-problems).
+* The crawler takes a lock file (`CRAWLER_LOCK = BASE_DIR / "crawler.lock"` in
+  `config.py`) so the scheduled, startup and manual crawls cannot overlap; a lock older
+  than `LOCK_STALE_SECONDS` (3600) is treated as abandoned.
 
 ---
 
@@ -158,7 +158,7 @@ Filters run against the indexed profile fields, in this order:
 rather than showing the user nothing:
 
 1. **Age relaxation** — the age filter is dropped; gender, branch and the legal guard still apply.
-2. **Gender relaxation** — only the gender filter and the legal guard remain, so the user always
+2. **Age and branch relaxation** — only the gender filter and the legal guard remain, so the user always
    receives an answer. The cost is that a strict "only women, 18+" request may return counselors
    outside that preference; the trade-off is deliberate (an empty screen is a worse outcome than a
    looser match, and the result card always explains the match).
@@ -216,7 +216,7 @@ The full breakdown, with code, is on the [Matching Engine](Matching-Engine) page
 | **`consultants` table** (`user_records.db`) | Replaced wholesale | `replace_consultants()` deletes every row and re-inserts the new set, then reports added/removed names to the uploader and to the other admins. |
 | **Appointment slots** (`appointments.db`) | Refreshed every 2 hours | Read live by the engine on every match — never cached in Python. |
 | **Learning weights** (`ai_knowledge.db`) | Read live on every match | `get_learning_weight()` opens a fresh connection per call, so a rating takes effect on the very next recommendation. |
-| **`mapping.json`** | Re-read per lookup | `_profile_url()` opens the file for each recommendation; the crawler rewrites it on every crawl. Falls back to a synthesized `https://nikravan.org/team/<name>.html` URL. |
+| **`mapping.json`** | Re-read per lookup | `_profile_url()` opens the file for each recommendation; the crawler rewrites it on every crawl. Falls back to a synthesized `{CENTER_BASE_URL}/team/<name>.html` URL. |
 | **Intake answers** (`user_data_cache`) | One session | Keyed by chat id, popped as soon as the recommendation is sent. |
 | **Per-chat UI state** (`context.user_data`) | One chat | `ghq_answers`, `ghq_index`, `br_chat_id`/`br_msg_id`, `awaiting_consultants_file`, `_in_main_conv`. |
 | **Admin sessions** (`_admin_sessions`) | 4 hours, in memory | `uid → login timestamp`. Not persisted: a bot restart logs every admin out, and the 4-hour TTL is enforced on every privileged command. |
@@ -226,7 +226,7 @@ The full breakdown, with code, is on the [Matching Engine](Matching-Engine) page
 
 ## The crawler, briefly
 
-`crawler.py` targets the center's public team page (`https://nikravan.org/team/`):
+`crawler.py` targets the center's public team page (`CENTER_TEAM_URL`, default `https://example.com/team/`):
 
 1. `scrape_team_list()` reads `h4 a` links, writes `mapping.json`.
 2. For each counselor page, the free-slot table is read first (`table#report` or `table.table`,

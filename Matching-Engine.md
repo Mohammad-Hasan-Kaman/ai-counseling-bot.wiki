@@ -46,7 +46,7 @@ class SpiralMatchEngine:
 
 | Function | Purpose |
 |---|---|
-| `get_consultant_gender(name)` | Resolves gender from the `MALE_COUNSELORS` set (22 names). |
+| `get_consultant_gender(name)` | Resolves gender from the `MALE_COUNSELORS` set (10 fictional example names). |
 | `normalize_counselor_name(name)` | Canonical form of a name (see below). |
 | `names_match(a, b)` | Fuzzy equality between two counselor names. |
 | `names_match_token(x, y)` | Single-token comparison tolerating one differing character. |
@@ -78,10 +78,11 @@ class SpiralMatchEngine:
 `search_text` is the reason the scoring pass is cheap: the multi-field keyword search happens once
 at load time instead of once per candidate per request.
 
-> **A note on the gender table.** `MALE_COUNSELORS` is a hard-coded list of 22 names, and
-> `get_consultant_gender()` treats *everything not in the list* as female. That is a deliberate
-> simplification of the original spreadsheet, but it means **a new male counselor is classified as
-> female until his name is added to the set**. When you upload a new roster, check the list.
+> **A note on the gender table.** `MALE_COUNSELORS` is a hard-coded **set of 10 fictional
+> example names** — the code comment says deployments must replace it with their own
+> roster's male counselors. `get_consultant_gender()` treats *everything not in the set*
+> as female, so **a male counselor whose name is not in the deployment's set is classified
+> as female**. When you deploy or upload a new roster, check the set.
 
 ---
 
@@ -104,7 +105,7 @@ candidates = [p for p in self.profiles if _passes_hard_filters(p)]
 if not candidates:                       # Fallback pass 1 — drop the age filter
     candidates = [p for p in self.profiles if _relax_age(p)]
 
-if not candidates:                       # Fallback pass 2 — drop gender too
+if not candidates:                       # Fallback pass 2 — drop age and branch too
     candidates = [p for p in self.profiles if not (...gender check...) and not (...legal guard...)]
 ```
 

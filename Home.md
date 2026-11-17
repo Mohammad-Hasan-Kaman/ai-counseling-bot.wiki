@@ -9,7 +9,7 @@
 
 ## What this is, and who it is for
 
-This project is a **counselor-matching assistant for the "خانواده نیک‌روان" family counseling
+This project is a **counselor-matching assistant for a family counseling
 center**, delivered as a bot on the [Bale](https://bale.ai) messenger. A visitor lands in a chat
 window, answers a short guided intake (name, phone, age, gender, the problem they want help with,
 therapy history, what they expect from counseling, preferred counselor gender, preferred branch),
@@ -64,7 +64,7 @@ without an internet-hosted model, an API key, or a per-request bill.
 | **License** | MIT (© 2026 Mohammad Hasan Kaman). |
 | **Runtime** | Python 3.9+ per the README — in practice **3.10+**, because the code uses PEP 604 `X \| None` annotations without `from __future__ import annotations`. |
 | **AI service required** | **None.** No OpenAI/Anthropic/local-LLM dependency; `requirements.txt` contains no model runtime. |
-| **Does user data leave the machine?** | **No AI vendor sees it.** The only outbound traffic is the Bale bot API (`https://tapi.bale.ai/bot`) and the crawler's read of the center's own public team page (`https://nikravan.org/team/`). Data lives in local SQLite files. |
+| **Does user data leave the machine?** | **No AI vendor sees it.** The only outbound traffic is the Bale bot API (`https://tapi.bale.ai/bot`) and the crawler's read of the center's own public team page (`CENTER_TEAM_URL`, default `https://example.com/team/`). Data lives in local SQLite files. |
 | **Messaging platform** | Bale, driven by `python-telegram-bot==22.8` pointed at `https://tapi.bale.ai/bot`. |
 | **Entry point** | `python main.py` — starts polling, the APScheduler crawl job, and the initial background crawl. |
 
@@ -83,10 +83,9 @@ config.py               Paths, scheduler settings, env-based credentials
 excel_to_json.py        Excel roster → consultants_profile_full.json
 build_clean_mapping.py  Builds the name → profile-URL mapping
 extract_links_from_html.py  Extracts team profile links from saved HTML
-load_clean.py           Legacy loader (not runnable as it stands — see Contributing)
-mapping.json            Counselor name → profile URL map
+load_clean.py           Staging-DB loader for the raw Excel export (see Contributing)
+mapping.example.json    Format template for mapping.json, the generated name → profile URL map
 docs/                   hero.png, engine.png, conversation.png — project screenshots
-references/             Saved copy of the public team page (crawler input sample)
 ```
 
 <details>

@@ -74,10 +74,10 @@ Symptoms you will actually meet, what causes them in this codebase, and what to 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| The crawl reports **0 free slots** | One of three: the site is unreachable, the proxy is unstable, or the page markup changed. The crawler tries the **system proxy first**, then — after a 3-second backoff — retries **directly with the proxy bypassed** (`DIRECT_PROXIES = {"http": None, "https": None}`), with a 15 s timeout and at most 2 attempts per URL. | Read the log line "⚠️ تلاش ۱ برای ... ناموفق بود" to see which route failed. Test `https://nikravan.org/team/` manually. If the HTML changed, the `data-status="free"` lookup in `crawler.py` no longer matches. |
-| The crawl finds the team page but no counselors | `scrape_team_list()` extracts profile links from the team page; if the link markup changed, the list is empty. | Compare the current page against `references/site-structure-reference.html` (the saved reference copy in the repository). |
-| `crawler.lock` is left behind after a crash | `CRAWLER_LOCK` is **defined in `config.py` and listed in `.gitignore`, but the crawler never creates or reads it** — there is no lock file in the current implementation. | Deleting it is harmless. Do not rely on it to prevent concurrent crawls. |
-| Two crawls overlap | The manual `/crawl` and the 2-hourly scheduled job share a `ThreadPoolExecutor(max_workers=2)`, and there is no mutual exclusion. | Avoid firing `/crawl` right on top of the scheduled run. If you need real exclusion, implement it with `CRAWLER_LOCK` (the constant and the git-ignore entry are already there). |
+| The crawl reports **0 free slots** | One of three: the site is unreachable, the proxy is unstable, or the page markup changed. The crawler tries the **system proxy first**, then — after a 3-second backoff — retries **directly with the proxy bypassed** (`DIRECT_PROXIES = {"http": None, "https": None}`), with a 15 s timeout and at most 2 attempts per URL. | Read the log line "⚠️ تلاش ۱ برای ... ناموفق بود" to see which route failed. Test the team page (`CENTER_TEAM_URL`) manually. If the HTML changed, the `data-status="free"` lookup in `crawler.py` no longer matches. |
+| The crawl finds the team page but no counselors | `scrape_team_list()` extracts profile links from the team page; if the link markup changed, the list is empty. | Compare the current page against a locally saved copy of the team page (`team.html`, git-ignored). |
+| `crawler.lock` is left behind after a crash | The crawler takes the lock with `os.open(..., O_CREAT \| O_EXCL)` before a run and removes it at the end; a crashed run can leave it behind. A lock older than `LOCK_STALE_SECONDS` (3600) is treated as abandoned and ignored. | Delete it if a fresh lock is blocking crawls. |
+| Two crawls overlap | They should not: the lock file serialises the scheduled, startup and manual crawls. If two runs do overlap, a second bot instance or a deleted lock is the likely cause. | Check that `crawler.lock` is being created and that only one bot instance is running. |
 | The crawl is slow | One request per counselor profile with `CRAWLER_DELAY_SECONDS = 1` between them. With ~24 counselors this is roughly half a minute plus the network time. | Expected. Lower the constant in `config.py` only if the site tolerates it. |
 
 ---
@@ -121,7 +121,7 @@ Symptoms you will actually meet, what causes them in this codebase, and what to 
 | `user_records.db` | `users`, `user_requests`, `consultants`, `upload_history`. Open it with any SQLite client. |
 | `ai_knowledge.db` | The `concept_feedback` learning table — every positive and negative signal. |
 | `appointments.db` | The raw crawl output: one row per slot, plus per-counselor status rows. |
-| `references/site-structure-reference.html` | The saved copy of the team page the crawler was written against — the reference for a markup change. |
+| `team.html` / `teamlinks.html` (local, git-ignored) | Saved copies of the team page the crawler was written against — the reference for a markup change. |
 
 ---
 
