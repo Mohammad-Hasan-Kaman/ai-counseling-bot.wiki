@@ -10,7 +10,7 @@ engine, and three SQLite files — plus one JSON dataset that the engine indexes
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │ LAYER 1 — PLATFORM                                                   │
-│ Bale messenger  ⇄  https://tapi.bale.ai/bot  (python-telegram-bot)   │
+│ Telegram messenger  ⇄  https://api.telegram.org  (python-telegram-bot) │
 └──────────────────────────────────────────────────────────────────────┘
                  │  updates / replies / documents / callbacks
                  ▼
@@ -44,8 +44,8 @@ engine, and three SQLite files — plus one JSON dataset that the engine indexes
 ```
 
 **Layer 1 → 2.** `main.py` builds the application with
-`Application.builder().token(BOT_TOKEN).base_url("https://tapi.bale.ai/bot")` — the only reason
-this project can reuse the Telegram library is that Bale speaks a compatible Bot API dialect.
+`Application.builder().token(BOT_TOKEN)` — `python-telegram-bot` talks to the Telegram Bot API
+at `https://api.telegram.org` by default, so no custom `base_url` is needed.
 
 **Layer 2 → 3.** The conversation collects answers into `user_data_cache[uid]`, and `_recommend()`
 packs them into one flat `user_info` dict that `SpiralMatchEngine.match()` understands. The engine
@@ -60,7 +60,7 @@ the learning weights live in a third SQLite file. Nothing in layer 3 talks to th
 
 ```mermaid
 graph TD
-    U["User (Bale client)"] -->|"messages"| BOT["main.py<br/>ConversationHandler"]
+    U["User (Telegram client)"] -->|"messages"| BOT["main.py<br/>ConversationHandler"]
     BOT -->|"user_info dict"| ENG["SpiralMatchEngine<br/>(internal_ai_engine.py)"]
     BOT -->|"28 answers"| GHQ["ghq_analyzer.py<br/>calculate_ghq_scores"]
     GHQ -->|"scores"| ENG
