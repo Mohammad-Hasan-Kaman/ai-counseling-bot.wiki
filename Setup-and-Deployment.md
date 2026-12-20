@@ -8,10 +8,10 @@ Everything needed to get the bot running on a machine, and the checklist to run 
 
 | Requirement | Detail |
 |---|---|
-| **Python** | **3.10 or newer.** The code uses PEP 604 union annotations (`str | None`, `tuple[str, str]`) *without* `from __future__ import annotations`, so the annotations are evaluated at import time and 3.9 raises `TypeError: unsupported operand type(s) for |: 'type' and 'NoneType'`. The README badge says 3.9+ — the code says 3.10+. |
-| **Network** | Outbound HTTPS to `https://tapi.bale.ai/bot` (the Bale Bot API) and to the center's team page (`CENTER_TEAM_URL`, default `https://example.com/team/` — the crawler's source). |
+| **Python** | **3.10 or newer.** The code uses PEP 604 union annotations (`str \| None`, `tuple[str, str]`) *without* `from __future__ import annotations`, so the annotations are evaluated at import time and 3.9 raises `TypeError: unsupported operand type(s) for \|: 'type' and 'NoneType'`. |
+| **Network** | Outbound HTTPS to `https://api.telegram.org` (the Telegram Bot API) and to the center's team page (`CENTER_TEAM_URL`, default `https://example.com/team/` — the crawler's source). |
 | **Disk** | A few MB for the SQLite databases and the roster JSON. |
-| **A Bale bot token** | Created from the [@BotFather](https://t.me/BotFather)-style bot management in the Bale app. |
+| **A Telegram bot token** | Created with [@BotFather](https://t.me/BotFather) in Telegram. |
 | **The counselor roster** | An `.xlsx` spreadsheet of counselors. It is *not* in the repository — it is uploaded at runtime through `/upload`. |
 
 > **Windows note.** The `terminal` in some setups is a POSIX shell; on Windows, run the commands in
@@ -71,9 +71,9 @@ copy .env.example .env    # Windows
 The **complete** contents of `.env.example`, verbatim:
 
 ```dotenv
-# Bale bot token
-BOT_TOKEN=your_bale_bot_token
-# Comma-separated Bale user IDs of administrators (find yours with /myid)
+# Telegram bot token (from @BotFather)
+BOT_TOKEN=your_telegram_bot_token
+# Comma-separated Telegram user IDs of administrators (find yours with /myid)
 ADMIN_USER_IDS=123456789,987654321
 # Password for the in-bot admin panel (used by /admin)
 ADMIN_PANEL_PASSWORD=change_me
@@ -91,8 +91,8 @@ CENTER_BASE_URL=https://example.com
 
 | Variable | Required | Used by | Notes |
 |---|---|---|---|
-| `BOT_TOKEN` | **yes** | `config.py` → `BOT_TOKEN` | The token issued by the Bale bot manager. Read with `os.getenv("BOT_TOKEN", "")` — an **empty string is the default**, so a missing token does not crash at import, it fails at the first API call. Never commit it. |
-| `ADMIN_USER_IDS` | **yes** (for any admin function) | `config.py` → `ADMIN_USER_IDS` | A comma-separated list of Bale numeric user IDs, parsed with `{int(x) for x in os.getenv(...).split(",") if x.strip()}`. This is the **outer gate** of the admin panel: a user id that is not in this set can never open a session, no matter what password they type. Get your own id by sending `/myid` to the bot. |
+| `BOT_TOKEN` | **yes** | `config.py` → `BOT_TOKEN` | The token issued by [@BotFather](https://t.me/BotFather). Read with `os.getenv("BOT_TOKEN", "")` — an **empty string is the default**, so a missing token does not crash at import, it fails at the first API call. Never commit it. |
+| `ADMIN_USER_IDS` | **yes** (for any admin function) | `config.py` → `ADMIN_USER_IDS` | A comma-separated list of Telegram numeric user IDs, parsed with `{int(x) for x in os.getenv(...).split(",") if x.strip()}`. This is the **outer gate** of the admin panel: a user id that is not in this set can never open a session, no matter what password they type. Get your own id by sending `/myid` to the bot. |
 | `ADMIN_PANEL_PASSWORD` | **yes** (for any admin function) | `config.py` → `ADMIN_PANEL_PASSWORD` | The password for `/admin <password>`. Compared with `==`. Use a long random string. |
 | `CENTER_NAME` | no | `config.py` → `CENTER_NAME` | The center's name shown in bot messages. Default `مرکز مشاوره خانواده`. |
 | `CENTER_BASE_URL` | no | `config.py` → `CENTER_BASE_URL` | The center's website base URL (default `https://example.com`); booking-link fallbacks and the default team URL derive from it. |
@@ -134,7 +134,7 @@ INFO - __main__ - 🤖 AI counseling bot started with 2h crawler interval.
 INFO - telegram.ext.Updater - Telegram bot initialized.
 ```
 
-The bot then polls the Bale API in **long-polling mode** (`app.run_polling(allowed_updates=Update.ALL_TYPES)`) —
+The bot then polls the Telegram Bot API (`https://api.telegram.org`) in **long-polling mode** (`app.run_polling(allowed_updates=Update.ALL_TYPES)`) —
 there is no webhook, no public URL, and no TLS certificate to manage. The process must stay
 running for the bot to answer.
 
@@ -157,7 +157,7 @@ running for the bot to answer.
 ### Bot and access
 
 - [ ] `BOT_TOKEN` is set in the environment (or in `.env` on the server) and **is not in git**.
-- [ ] `ADMIN_USER_IDS` contains every operator's numeric Bale id — no more, no less. Adding a
+- [ ] `ADMIN_USER_IDS` contains every operator's numeric Telegram id — no more, no less. Adding a
       stranger's id gives them the whole admin panel.
 - [ ] `ADMIN_PANEL_PASSWORD` is long, random, and different from any other password in the
       clinic. It is the second gate, but the first gate is only an id list.
@@ -193,7 +193,7 @@ running for the bot to answer.
       crawl fires every 2 hours from process start, not on the hour.
 - [ ] The machine's clock is synchronised (NTP) — `created_at`/`fetched_at` timestamps and the
       4-hour admin session TTL all depend on it.
-- [ ] The host can reach `tapi.bale.ai` and the center's website (`CENTER_TEAM_URL`). If the site is slow, the crawl takes
+- [ ] The host can reach `api.telegram.org` and the center's website (`CENTER_TEAM_URL`). If the site is slow, the crawl takes
       longer than the 2-hour interval; the thread pool (`max_workers=2`) absorbs the overlap.
 - [ ] Disk space is monitored — SQLite files only grow; nothing prunes `user_requests` or
       `appointments` automatically.
@@ -222,7 +222,7 @@ crawler.lock
 
 > **The `.env` exclusion is a safety net, not a guarantee.** A `git add -f .env` or a
 > `git add .` executed *before* the ignore rule was added will still commit the token. After any
-> accidental commit, **rotate the Bale token immediately** — deleting the commit from history does
+> accidental commit, **rotate the Telegram token immediately** (via [@BotFather](https://t.me/BotFather)) — deleting the commit from history does
 > not un-leak a credential that was already pushed. The same applies to `*.db` files: the export
 > contains personal data, and a forced-added database is a privacy incident, not a git problem.
 
@@ -235,7 +235,7 @@ crawler.lock
 
 ```ini
 [Unit]
-Description=AI Counseling Bot (Bale)
+Description=AI Counseling Bot (Telegram)
 After=network-online.target
 Wants=network-online.target
 
