@@ -22,12 +22,12 @@ Symptoms you will actually meet, what causes them in this codebase, and what to 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `telegram.error.InvalidToken: Not enough tokens...` / the process exits immediately | `BOT_TOKEN` is empty or malformed. `config.py` reads it with `os.getenv("BOT_TOKEN", "")` — an **empty default**, so a missing token does not fail at import, it fails when the client is built. | Set `BOT_TOKEN` in `.env` (or the service environment) and restart. Get a fresh token from the Bale bot manager if in doubt. |
+| `telegram.error.InvalidToken: Not enough tokens...` / the process exits immediately | `BOT_TOKEN` is empty or malformed. `config.py` reads it with `os.getenv("BOT_TOKEN", "")` — an **empty default**, so a missing token does not fail at import, it fails when the client is built. | Set `BOT_TOKEN` in `.env` (or the service environment) and restart. Get a fresh token from the [@BotFather](https://t.me/BotFather) if in doubt. |
 | The token is rejected although it looks right | A **stray newline or space** copied along with the token (very common when the value is pasted from a mail or a `.env` editor that appends a line break). | Put the token in quotes or strip it: `BOT_TOKEN=123456:ABC-DEF`. Verify with `python -c "import config; print(repr(config.BOT_TOKEN))"` — it must print without `\n`. |
 | `InvalidToken` even though `.env` exists | The file is not where the process looks. `load_dotenv()` searches from the **current working directory** upwards, and `BASE_DIR` is the *script's* directory. | Run the bot from the repository root, or set the variables in the service environment instead of relying on `.env`. |
 | `ModuleNotFoundError: No module named 'telegram'` (or `pandas`, `openpyxl`, `dotenv`, `apscheduler`, `bs4`) | The virtual environment is not active, or `pip install -r requirements.txt` was never run. | `source .venv/bin/activate` (Windows: `.venv\Scripts\activate`) then `pip install -r requirements.txt`. |
 | `ModuleNotFoundError: No module named 'httpx'` | `httpx` is imported inside the upload handler. It normally arrives as a dependency of `python-telegram-bot`, but a hand-pinned environment can miss it. | `pip install httpx`. |
-| `TypeError: unsupported operand type(s) for \|: 'type' and 'NoneType'` on import | **Python 3.9.** The code uses PEP 604 unions (`str | None`, `tuple[str, str]`) without `from __future__ import annotations`, so they are evaluated at import time. | Use **Python 3.10+** (`python --version`). The README badge says 3.9+; the code needs 3.10+. |
+| `TypeError: unsupported operand type(s) for \|: 'type' and 'NoneType'` on import | **Python 3.9.** The code uses PEP 604 unions (`str | None`, `tuple[str, str]`) without `from __future__ import annotations`, so they are evaluated at import time. | Use **Python 3.10+** (`python --version`).  |
 
 ---
 
@@ -46,7 +46,7 @@ Symptoms you will actually meet, what causes them in this codebase, and what to 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| "❌ دسترسی غیرمجاز" (unauthorized) for every admin command | Your Bale user id is not in `ADMIN_USER_IDS`. The id check happens **before** the password check. | Send `/myid` to the bot, add the number to `ADMIN_USER_IDS` (comma-separated) in `.env`, and **restart** — the variable is read once at import. |
+| "❌ دسترسی غیرمجاز" (unauthorized) for every admin command | Your Telegram  user id is not in `ADMIN_USER_IDS`. The id check happens **before** the password check. | Send `/myid` to the bot, add the number to `ADMIN_USER_IDS` (comma-separated) in `.env`, and **restart** — the variable is read once at import. |
 | `ADMIN_USER_IDS` is set but the bot still refuses | Whitespace or a trailing comma. The parser is `{int(x) for x in ...split(",") if x.strip()}`, so spaces are fine, but a non-numeric value raises `ValueError` at import and the bot never starts — read the traceback. | Use digits only, separated by commas: `123456789,987654321`. |
 | "❌ رمز عبور نادرست است" (wrong password) | The password in `.env` does not match what you typed, or the process is still running with the **old** value — `ADMIN_PANEL_PASSWORD` is read at import time. | Update `.env` and restart the process. Compare with `python -c "import config; print(repr(config.ADMIN_PANEL_PASSWORD))"`. |
 | The admin session expired mid-task | The TTL is **4 hours** (`ADMIN_SESSION_TTL = 4 * 3600`), and sessions live in memory. | Send `/admin <password>` again. |
@@ -101,7 +101,7 @@ Symptoms you will actually meet, what causes them in this codebase, and what to 
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| The broadcast failed for many recipients | Bale throttles bulk sends. The code already pauses 50 ms per recipient and adds an extra 0.5 s pause every 20 sends; the failure counter also separates **blocked / deactivated** users. | Wait a few minutes and retry. Broadcast to a smaller, more relevant audience. People who blocked the bot can never be reached. |
+| The broadcast failed for many recipients | Telegram rate-limits  bulk sends. The code already pauses 50 ms per recipient and adds an extra 0.5 s pause every 20 sends; the failure counter also separates **blocked / deactivated** users. | Wait a few minutes and retry. Broadcast to a smaller, more relevant audience. People who blocked the bot can never be reached. |
 | The broadcast sends but nobody sees it | `copy_message()` sends the message to each id from `SELECT DISTINCT first_telegram_id FROM users` — **only users who have talked to the bot** are in that table. | New, unregistered users are not in the list. That is by design, not a bug. |
 | The broadcast sends the wrong thing | The candidate is whatever you sent or replied to. Replying to any message outside the intake form makes that message the broadcast candidate. | Use `/cancel_broadcast`, then start over. |
 | `/export` produces a file with two identical-looking sheets | By design: sheet 1 is sorted by name and visit number, sheet 2 by recency. The columns are the same. | Sort in Excel if you want a different order. |
