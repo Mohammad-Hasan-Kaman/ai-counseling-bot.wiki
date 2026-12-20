@@ -2,7 +2,7 @@
 
 > **A guided intake in a chat window, a 28-question wellbeing screen, and a matching engine
 > that gets better every time a counselor turns out to be the right choice.**
-> All of it running inside one Python process on a Bale messenger bot — no LLM API, no cloud
+> All of it running inside one Python process on a Telegram messenger bot — no LLM API, no cloud
 > inference, no per-message cost.
 
 ---
@@ -10,7 +10,7 @@
 ## What this is, and who it is for
 
 This project is a **counselor-matching assistant for a family counseling
-center**, delivered as a bot on the [Bale](https://bale.ai) messenger. A visitor lands in a chat
+center**, delivered as a bot on the [Telegram](https://telegram.org) messenger. A visitor lands in a chat
 window, answers a short guided intake (name, phone, age, gender, the problem they want help with,
 therapy history, what they expect from counseling, preferred counselor gender, preferred branch),
 optionally takes the **GHQ-28** wellbeing screening, and receives a **ranked shortlist of two
@@ -33,13 +33,13 @@ without an internet-hosted model, an API key, or a per-request bill.
 
 | Page | What you will find there |
 |---|---|
-| [Architecture](Architecture) | The layered design (Bale → conversation → AI engine → storage), the end-to-end data flow of a single session, a component diagram, and the two-pass ranking algorithm. |
-| [Matching Engine](Matching-Engine) | Deep dive into `SpiralMatchEngine`: the public API, hard filters, weighted scoring, concept extraction, name normalization, age-bound parsing, and the feedback-learning loop. |
-| [GHQ-28 Screening](GHQ-28-Screening) | What the 28-question screen measures, the four subscales, how it is asked and scored, how the score is interpreted, how it feeds ranking, and the ethical boundaries. |
-| [Admin Panel](Admin-Panel) | Every admin command as reference tables: the session model, the Excel export shape, the broadcast confirmation flow, the counselors upload with hot-reload, and the learning commands. |
-| [Setup and Deployment](Setup-and-Deployment) | Clone → venv → `pip install` → `.env` → run. Every environment variable explained, plus a production checklist and the data files to back up. |
-| [Troubleshooting](Troubleshooting) | Symptom → cause → fix table for the problems that actually happen: bad tokens, missing files, locked databases, crawls that return nothing, names that won't match. |
-| [Contributing](Contributing) | Dev setup, the code conventions the repo observes, the data pipeline, how to add a synonym or a screening question safely, and what a good PR looks like. |
+| [Architecture](Architecture) | The layered design (Telegram → conversation → AI engine → storage), the two SQLite databases, the scheduler, and the file-by-file map. |
+| [Matching Engine](Matching-Engine) | Deep dive into `SpiralMatchEngine`: the public API, hard filters, concept extraction, weighted scoring, and how the feedback table re-weights future matches. |
+| [GHQ-28 Screening](GHQ-28-Screening) | What the 28-question screen measures, the four subscales, how scoring and severity bands work, and the clinical limits. |
+| [Admin Panel](Admin-Panel) | Every admin command as reference tables: the session model, the Excel export/import round trip, broadcasts, and the feedback loop. |
+| [Setup and Deployment](Setup-and-Deployment) | Clone → venv → `pip install` → `.env` → run. Every environment variable, the data files you need, and how to verify a fresh install. |
+| [Troubleshooting](Troubleshooting) | Symptom → cause → fix table for the problems that actually happen when running this bot. |
+| [Contributing](Contributing) | Dev setup, the code conventions the repo observes, the data pipeline, and the safety rules for touching screening logic. |
 
 ---
 
@@ -47,12 +47,12 @@ without an internet-hosted model, an API key, or a per-request bill.
 
 | Component | What it does |
 |---|---|
-| **`SpiralMatchEngine`** | Two-pass ranking: hard filters (gender, branch, age bounds, legal-specialty guard) followed by weighted scoring over topic fit, clinical-concept match, ability, and live free-appointment count. |
-| **Concept extraction** | Maps free-text topics and expectations to clinical concepts through an expanded synonym dictionary with Persian/Arabic variants (e.g. `والد_فرزند`, `زوج_ازدواج`, `پزشکی_روانپزشکی`). |
-| **Name normalization** | Fuzzy counselor-name matching across spacing, Arabic/Persian letter variants (`ي`/`ی`, `ك`/`ک`), titles (`آقای`, `دکتر`), and one-character typos — so a name typed by an admin or scraped from a booking page still resolves. |
-| **Clinical triage** | GHQ-28 screening (28 questions) scored across four subscales, interpreted into risk bands, and fed into the ranking as a routing signal. |
-| **Feedback learning** | Every recommendation and every admin rating writes to `ai_knowledge.db`; positive/negative signals re-weight future matches for that *(counselor × concept)* pair. |
-| **Availability awareness** | A crawler refreshes open-slot counts every 2 hours so the engine can prefer counselors the user can actually book right now. |
+| **`SpiralMatchEngine`** | Two-pass ranking: hard filters (gender, branch, age bounds, legal-specialty rules), then weighted scoring with a human-readable "why" per match. |
+| **Concept extraction** | Maps free-text topics and expectations to clinical concepts through an extensive Persian keyword map — no embedding model, no API. |
+| **Name normalization** | Fuzzy counselor-name matching across spacing, Arabic/Persian letter variants and honorifics, so `دکتر محمدی` and `محمدي` still resolve to the same person. |
+| **Clinical triage** | GHQ-28 screening (28 questions) scored across four subscales, interpreted into severity bands, and used to route high-distress users toward psychiatry-capable counselors. |
+| **Feedback learning** | Every recommendation and every admin rating writes to `ai_knowledge.db`; positive and negative signals shift future rankings for that *(counselor × concept)* pair. |
+| **Availability awareness** | A crawler refreshes open-slot counts every 2 hours so the engine can prefer counselors who actually have bookable slots. |
 
 ---
 
@@ -62,10 +62,10 @@ without an internet-hosted model, an API key, or a per-request bill.
 |---|---|
 | **Language** | Conversation UI in **Persian (RTL)**; all code, comments, commit messages and documentation in **English**. |
 | **License** | MIT (© 2026 Mohammad Hasan Kaman). |
-| **Runtime** | Python 3.9+ per the README — in practice **3.10+**, because the code uses PEP 604 `X \| None` annotations without `from __future__ import annotations`. |
-| **AI service required** | **None.** No OpenAI/Anthropic/local-LLM dependency; `requirements.txt` contains no model runtime. |
-| **Does user data leave the machine?** | **No AI vendor sees it.** The only outbound traffic is the Bale bot API (`https://tapi.bale.ai/bot`) and the crawler's read of the center's own public team page (`CENTER_TEAM_URL`, default `https://example.com/team/`). Data lives in local SQLite files. |
-| **Messaging platform** | Bale, driven by `python-telegram-bot==22.8` pointed at `https://tapi.bale.ai/bot`. |
+| **Runtime** | Python **3.10+** — the code uses PEP 604 `X \| Y` type unions. |
+| **AI service required** | **None.** No OpenAI/Anthropic/local-LLM dependency; `requirements.txt` contains only the bot framework, scheduler, HTTP and spreadsheet libraries. |
+| **Does user data leave the machine?** | **No AI vendor sees it.** The only outbound traffic is the Telegram Bot API and the clinic's public availability pages. |
+| **Messaging platform** | Telegram, driven by `python-telegram-bot==22.8` (the Bot API default, `https://api.telegram.org`). |
 | **Entry point** | `python main.py` — starts polling, the APScheduler crawl job, and the initial background crawl. |
 
 ---
@@ -91,7 +91,8 @@ docs/                   hero.png, engine.png, conversation.png — project scree
 <details>
 <summary>All 12 conversation states, in order</summary>
 
-`NAME → PHONE → GENDER → AGE → TOPIC → PREV_THERAPY → PREV_DETAIL → EXPECTATION → PREFERRED_GENDER → BRANCH → ASK_GHQ → GHQ_QUESTION`
+`NAME → PHONE → GENDER → AGE → TOPIC → PREV_THERAPY → PREV_DETAIL → EXPECTATION → PREFERRED_GENDER →
+PREFERRED_BRANCH → GHQ_OFFER → GHQ_QUESTIONS`
 
 The first ten are the intake; the last two are the optional screening. `PREV_DETAIL` is only
 entered when the user says they have been in therapy before. Every state accepts the
@@ -104,17 +105,15 @@ entered when the user says they have been in therapy before. Every state accepts
 ## How a session flows
 
 1. **Greeting** — `/start` (or the "شروع مجدد" button) opens the intake and clears any half-finished session.
-2. **Intake (10 steps)** — name → phone → gender → age → topic → previous therapy → (details) → expectation → preferred counselor gender → branch. The phone must be 11 digits starting with `09`; if that number is already registered under a different name, the bot refuses to continue, to keep two people's records apart.
-3. **Welcome back** — after the phone number is verified, a returning visitor (from the second
-   request onward, matched on the phone) gets a *"this is my Nth visit"* message before the intake
-   continues.
-4. **GHQ-28 offer** — the bot explicitly says the screening is **optional** and asks "بله / خیر". Answering "خیر" skips straight to matching.
-5. **28 questions** — one question per message, with a numbered reply keyboard; the answer is stored as the 0-based option index.
-6. **Scoring** — four subscale sums plus a total, interpreted into severity bands and shown to the user with a plain-language message.
-7. **Matching** — `SpiralMatchEngine.match()` runs hard filters, then weighted scoring, then returns the **top 2** counselors.
-8. **Result card** — each recommendation shows the counselor's name, the reason for the match, and a booking link resolved from `mapping.json`.
-9. **Write-back** — the request is stored in `user_records.db`, and a positive learning signal is recorded for each recommended counselor against the clinical concept detected from the topic.
-10. **Learn** — admins rate outcomes with `/feedback`; the weight for that *(counselor × concept)* pair moves, and the next match reflects it.
+2. **Intake (10 steps)** — name → phone → gender → age → topic → previous therapy → (details) → expectation → preferred counselor gender → preferred branch.
+3. **Welcome back** — after the phone number is verified, a returning visitor (from the second request onward, matched on the phone) gets a *"this is my Nth visit"* message before the intake continues.
+4. **GHQ-28 offer** — the bot explicitly says the screening is **optional** and asks "بله / خیر". Answering no skips straight to matching.
+5. **28 questions** — one question per message, with a numbered reply keyboard; the answer is stored per question so a session can be resumed or cancelled mid-way.
+6. **Scoring** — four subscale sums plus a total, interpreted into severity bands and shown to the user with a disclaimer that this is a screening, not a diagnosis.
+7. **Matching** — `SpiralMatchEngine.match()` runs hard filters, then weighted scoring, then returns the top two counselors with explanations.
+8. **Result card** — each recommendation shows the counselor's name, the reason for the match, and a booking link. If nobody matches, the bot says so honestly and offers the clinic phone number.
+9. **Write-back** — the request is stored in `user_records.db`, and a positive learning signal is recorded for each recommended *(counselor × concept)* pair.
+10. **Learn** — admins rate outcomes with `/feedback`; the weight for that *(counselor × concept)* pair moves up or down and future rankings shift accordingly.
 
 ---
 
