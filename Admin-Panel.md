@@ -251,7 +251,7 @@ buttons.
 ### Sending behaviour
 
 `admin_tools.send_broadcast()` uses `bot.copy_message()`, so the *exact* message you sent is
-deleivered — no reformatting, and any media type works.
+delivered — no reformatting, and any media type works.
 
 | Constant | Value | Effect |
 |---|---|---|
