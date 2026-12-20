@@ -28,7 +28,7 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 
 pip install -r requirements.txt
-cp .env.example .env             # add a TEST bot token and your own Bale id
+cp .env.example .env             # add a TEST bot token and your own Telegram id
 python main.py
 ```
 
@@ -36,8 +36,7 @@ python main.py
 > fight over updates (`Conflict: terminated by other getUpdates request`), and a test run will
 > write into the production databases.
 
-There is **no automated test suite** in the repository. That is a gap, and adding one is a
-welcome contribution — see [Testing the engine](#testing-the-engine-without-the-bot).
+The automated test suite lives in `tests/` (`tests/test_telegram_flow.py`). See also [Testing the engine](#testing-the-engine-without-the-bot).
 
 ---
 
@@ -60,7 +59,7 @@ welcome contribution — see [Testing the engine](#testing-the-engine-without-th
 
 The code uses **PEP 604 unions** (`str | None`, `tuple[str, str]`) without
 `from __future__ import annotations`. They are therefore evaluated at import time, which means
-**Python 3.10+ is required** even though the README badge says 3.9+. Do not "fix" this by adding
+**Python 3.10+ is required** . Do not "fix" this by adding
 `from __future__ import annotations` to a single file — that changes the semantics of the
 annotations in that file only, and the project should either target 3.10+ consistently or move
 the whole codebase to `Optional[...]` in one dedicated change.
