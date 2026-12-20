@@ -313,7 +313,7 @@ mentions `افسردگی` or `خلق` receives `+12 × 1.5 = +18` points.
 **Data handling**
 
 * Answers are sensitive health-adjacent data and are stored **locally** in `user_records.db`.
-  Nothing is sent to a third party: the only outbound traffic is the Bale API and the crawler's
+  Nothing is sent to a third party: the only outbound traffic is the Telegram API and the crawler's
   read of the center's own public site.
 * The `.gitignore` excludes `*.db`, so the screening results cannot be committed by accident.
   Still treat the database as a backup-worthy, access-restricted artifact.
