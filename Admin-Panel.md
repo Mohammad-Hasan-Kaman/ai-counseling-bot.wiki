@@ -23,7 +23,7 @@ graph LR
 
 | Rule | Value | Where it comes from |
 |---|---|---|
-| **Who may try** | The set of Bale user IDs in `ADMIN_USER_IDS` | `config.py` — parsed from the env var as a comma-separated list of integers |
+| **Who may try** | The set of Telegram user IDs in `ADMIN_USER_IDS` | `config.py` — parsed from the env var as a comma-separated list of integers |
 | **Password** | `ADMIN_PANEL_PASSWORD` | `config.py` — env var |
 | **Session lifetime** | **4 hours** (`ADMIN_SESSION_TTL = 4 * 3600`) | `main.py` |
 | **Session storage** | `_admin_sessions: dict` — `{uid: login_timestamp}`, **in memory** | `main.py` |
@@ -50,7 +50,7 @@ Three practical consequences:
 | `/admin <password>` | — | **Login.** With the correct password it opens a session and prints the menu. With a wrong password: "❌ رمز عبور نادرست است." |
 | `/admin` | yes (if active) | Re-opens the menu when a session is still valid; otherwise it prompts for the password. |
 | `/logout` | no (any admin) | Drops the session immediately: "از پنل مدیریت خارج شدید." |
-| `/myid` | no | Replies with your own Bale user id: `شناسه شما: 123456789`. Use it to fill `ADMIN_USER_IDS`. |
+| `/myid` | no | Replies with your own Telegram user id: `شناسه شما: 123456789`. Use it to fill `ADMIN_USER_IDS`. |
 | `/stats` | yes | Live statistics: registered users, total assessments, active counselors, slot status breakdown, top-5 counselors with free slots. |
 | `/export` | yes | Generates and sends a two-sheet Excel file of all user data. |
 | `/upload` | yes | Starts the counselors-spreadsheet upload flow (expects the next document you send to be the `.xlsx`). |
@@ -144,7 +144,7 @@ sheet 1 the "who is registered" view and sheet 2 the "what happened when" view.
 | 1 | ردیف | Row number |
 | 2 | نام و نام خانوادگی | Full name |
 | 3 | شماره تماس | Phone number |
-| 4 | شناسه بله (Chat ID) | Bale chat id |
+| 4 | شناسه تلگرام (Chat ID) | Telegram chat id |
 | 5 | جنسیت | Gender |
 | 6 | سن | Age |
 | 7 | موضوع مشاوره (مشکل اصلی) | Main topic |
@@ -159,8 +159,8 @@ sheet 1 the "who is registered" view and sheet 2 the "what happened when" view.
 | 16 | GHQ - افسردگی | Depression subscale |
 | 17 | نتیجه نهایی GHQ (امتیاز کل) | GHQ total |
 | 18 | وضعیت GHQ | `انجام نداده` / `طبیعی` / `متوسط` / `شدید` |
-| 19 | مشاوران پیشنهادی شده | Recommended counselor names, ` | ` separated |
-| 20 | دلیل پیشنهاد | Per-counselor reasons, ` | ` separated |
+| 19 | مشاوران پیشنهادی شده | Recommended counselor names, ` \| ` separated |
+| 20 | دلیل پیشنهاد | Per-counselor reasons, ` \| ` separated |
 | 21 | شماره مراجعه | Visit number for that phone number |
 | 22 | تاریخ ثبت درخواست | Timestamp |
 
@@ -189,8 +189,8 @@ specialization, or a corrected age range reaches the matching engine.
    explains that the file will be converted, stored, and hot-reloaded.
 2. **Send the `.xlsx`** → `doc_handler` checks that you are an admin, that you have an active
    session, and that `/upload` was issued first. Only `.xlsx` and `.xlsm` are accepted.
-3. **Download** → the file is fetched over HTTPS with `httpx` (60 s timeout). The URL is rewritten
-   from `api.telegram.org` to `tapi.bale.ai`, because the download URL must point at Bale.
+3. **Download** → the file is fetched over HTTPS with `httpx` (60 s timeout). The download URL
+   points at `api.telegram.org`, the Telegram Bot API host.
    A response that is not `200`, or is smaller than 100 bytes, is rejected with
    "❌ خطا در دانلود فایل".
 4. **Save** → the file is written next to the dataset as `consultants_YYYYMMDD_HHMMSS.xlsx`.
@@ -251,7 +251,7 @@ buttons.
 ### Sending behaviour
 
 `admin_tools.send_broadcast()` uses `bot.copy_message()`, so the *exact* message you sent is
-delivered — no reformatting, and any media type works.
+deleivered — no reformatting, and any media type works.
 
 | Constant | Value | Effect |
 |---|---|---|
@@ -259,7 +259,8 @@ delivered — no reformatting, and any media type works.
 | `BROADCAST_REPORT_EVERY` | `20` | Every 20 recipients, the progress message is edited with the running counts, and the loop sleeps an extra `BROADCAST_BATCH_DELAY * 10` = **0.5 s** |
 
 The extra half-second pause every 20 messages is the anti-rate-limit measure: a flat 50 ms delay
-is fast enough to trip Bale's throttling on a large list, so the code periodically backs off.
+is fast enough to trip Telegram's rate limits on a large list, so the code periodically backs off,
+and a `RetryAfter` response from Telegram is honoured by waiting the requested time.
 
 Recipients come from `get_broadcast_targets()`:
 
@@ -365,7 +366,7 @@ If the table is empty, the bot says so and points at `/feedback`.
 ## Copy-pasteable examples
 
 ```text
-# Find your own Bale id (works without any admin rights)
+# Find your own Telegram id (works without any admin rights)
 /myid
 
 # Log in
